@@ -14,7 +14,7 @@
 #
 import os
 import sys
-sys.path.insert(0, os.path.abspath('../src'))
+sys.path.insert(0, os.path.abspath('..'))
 
 # Imports of some subpackages of Sage fail if executed in the wrong order.
 # We work around that issue by having Sphinx import sage.all before trying

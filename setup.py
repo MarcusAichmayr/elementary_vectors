@@ -33,6 +33,7 @@ setup(
     packages=[
         "elementary_vectors",
     ],
+    python_requires=">=3.9",
     extras_require={
         "passagemath": [
             "passagemath-symbolics",
