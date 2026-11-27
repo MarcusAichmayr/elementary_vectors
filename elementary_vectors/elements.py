@@ -531,6 +531,13 @@ class CircuitEnumerator(SageObject):
             Traceback (most recent call last):
             ...
             MultipleException: Indices [0, 2, 3] produce a nonzero multiple of a previously computed circuit.
+
+        TESTS:
+
+        The indices can also be given as a tuple::
+
+            sage: ce.circuit((0, 1, 2))
+            (0, -2, 1, 0)
         """
         return self._element(indices, kernel=True, marked_minors=self._marked_minors if prevent_multiple else None)
 
@@ -566,6 +573,13 @@ class CircuitEnumerator(SageObject):
             Traceback (most recent call last):
             ...
             ValueError: The indices [3] correspond to the zero vector.
+
+        TESTS:
+
+        The indices can also be given as a tuple::
+
+            sage: ce.cocircuit((0,))
+            (0, -1, -2, 0)
         """
         return self._element(indices, kernel=False, marked_minors=self._marked_minors if prevent_multiple else None)
 
@@ -625,7 +639,7 @@ class CircuitEnumerator(SageObject):
         r"""Return the element or ``None`` if all minors are zero. Zero minors are appended to the list."""
         element = None
         for pos in range(self.rank + 1):
-            indices_minor = indices.copy()
+            indices_minor = list(indices)
             i = indices_minor.pop(pos)
             indices_minor = tuple(indices_minor)
             minor = self.minor(indices_minor)
@@ -646,7 +660,7 @@ class CircuitEnumerator(SageObject):
             if i in indices:
                 pos += 1
                 continue
-            indices_minor = tuple(sorted(indices + [i]))
+            indices_minor = tuple(sorted([*indices, i]))
             minor = self.minor(indices_minor)
             if indices_minor in self._zero_minors:
                 zero_minors.append(indices_minor)
