@@ -322,6 +322,8 @@ class CircuitEnumerator(SageObject):
     .. NOTE::
 
         - Whenever a maximal minor is computed, it is stored in a dictionary for efficient reuse.
+          It is also stored whether the minor is zero.
+          Hence, create a new object if assumptions on variables are changed.
         - If the provided matrix is not full rank, it is replaced by a full-rank one.
 
     EXAMPLES::
@@ -396,6 +398,7 @@ class CircuitEnumerator(SageObject):
         self.ring = matrix.base_ring()
         self._free_module = self.ring ** self.length
         self._minors = {}
+        self._zero_minors = set()
 
         self._set_combinations_kernel()
         self._set_combinations_row_space()
@@ -445,6 +448,13 @@ class CircuitEnumerator(SageObject):
             Traceback (most recent call last):
             ...
             ValueError: Indices (0, 1, 2) should have size 2 and not 3.
+
+        It is remembered which minors are zero, so each minor is compared with zero only once::
+
+            sage: ce.minor([1, 2])
+            0
+            sage: ce._zero_minors
+            {(1, 2)}
         """
         indices = tuple(indices)
         minor = self._minors.get(indices)
@@ -454,6 +464,8 @@ class CircuitEnumerator(SageObject):
                 self._minors[indices] = minor
             except ValueError as e:
                 raise ValueError(f"Indices {indices} should have size {self.rank} and not {len(indices)}.") from e
+            if minor == 0:
+                self._zero_minors.add(indices)
         return minor
 
     def _compute_minor(self, indices: tuple[int]):
@@ -615,9 +627,10 @@ class CircuitEnumerator(SageObject):
         for pos in range(self.rank + 1):
             indices_minor = indices.copy()
             i = indices_minor.pop(pos)
+            indices_minor = tuple(indices_minor)
             minor = self.minor(indices_minor)
-            if minor == 0:
-                zero_minors.append(tuple(indices_minor))
+            if indices_minor in self._zero_minors:
+                zero_minors.append(indices_minor)
                 continue
             if element is None:
                 element = self._zero_element()
@@ -633,10 +646,10 @@ class CircuitEnumerator(SageObject):
             if i in indices:
                 pos += 1
                 continue
-            indices_minor = sorted(indices + [i])
+            indices_minor = tuple(sorted(indices + [i]))
             minor = self.minor(indices_minor)
-            if minor == 0:
-                zero_minors.append(tuple(indices_minor))
+            if indices_minor in self._zero_minors:
+                zero_minors.append(indices_minor)
                 continue
             if element is None:
                 element = self._zero_element()
