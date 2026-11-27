@@ -13,6 +13,11 @@ Utility functions
 #  http://www.gnu.org/licenses/                                             #
 #############################################################################
 
+from itertools import combinations
+from typing import Iterator, List
+
+from sage.combinat.combination import Combinations
+
 
 def is_constant(expression):
     r"""
@@ -39,3 +44,59 @@ def is_constant(expression):
     if hasattr(expression, "variables"):
         return not bool(expression.variables())
     return True
+
+
+class ReversibleCombinations:
+    r"""
+    Combinations of ``k`` elements of ``range(n)`` in lexicographic order.
+
+    Iterating in reverse order is much faster than with ``reversed(Combinations(n, k))``.
+
+    EXAMPLES::
+
+        sage: from elementary_vectors.utility import ReversibleCombinations
+        sage: C = ReversibleCombinations(4, 2)
+        sage: C
+        Combinations of [0, 1, 2, 3] of length 2
+        sage: list(C)
+        [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]]
+        sage: list(reversed(C))
+        [[2, 3], [1, 3], [1, 2], [0, 3], [0, 2], [0, 1]]
+        sage: C.random_element() # random
+        [1, 3]
+
+    TESTS:
+
+    The reverse order is the same as for ``Combinations``::
+
+        sage: all(
+        ....:     list(reversed(ReversibleCombinations(n, k))) == list(reversed(Combinations(n, k)))
+        ....:     for n in range(7) for k in range(n + 2)
+        ....: )
+        True
+    """
+    def __init__(self, n: int, k: int) -> None:
+        self.n = n
+        self.k = k
+        self._combinations = Combinations(n, k)
+
+    def __repr__(self) -> str:
+        return repr(self._combinations)
+
+    def __iter__(self) -> Iterator[List[int]]:
+        return iter(self._combinations)
+
+    def __reversed__(self) -> Iterator[List[int]]:
+        r"""
+        Iterate in reverse lexicographic order.
+
+        This is the lexicographic order of the complements.
+        """
+        if not 0 <= self.k <= self.n:
+            return
+        elements = set(range(self.n))
+        for complement in combinations(range(self.n), self.n - self.k):
+            yield sorted(elements.difference(complement))
+
+    def random_element(self) -> List[int]:
+        return self._combinations.random_element()

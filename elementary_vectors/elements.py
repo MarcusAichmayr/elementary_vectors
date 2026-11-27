@@ -23,7 +23,7 @@ from sage.matrix.constructor import Matrix
 from sage.modules.free_module_element import vector
 from sage.structure.sage_object import SageObject
 
-from .utility import is_constant
+from .utility import ReversibleCombinations, is_constant
 
 
 def circuits(matrix: Matrix, prevent_multiples: bool = True) -> List[vector]:
@@ -410,14 +410,14 @@ class CircuitEnumerator(SageObject):
     def _set_combinations_kernel(self, combinations: Optional[Combinations] = None) -> None:
         r"""Set or reset combinations for elements in the kernel."""
         if combinations is None:
-            self._combinations_kernel = Combinations(self.length, self.rank + 1)
+            self._combinations_kernel = ReversibleCombinations(self.length, self.rank + 1)
         else:
             self._combinations_kernel = combinations
 
     def _set_combinations_row_space(self, combinations: Optional[Combinations] = None) -> None:
         r"""Set or reset combinations for elements in the row space."""
         if combinations is None:
-            self._combinations_row_space = Combinations(self.length, self.rank - 1)
+            self._combinations_row_space = ReversibleCombinations(self.length, self.rank - 1)
         else:
             self._combinations_row_space = combinations
 
