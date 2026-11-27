@@ -20,7 +20,7 @@ from typing import Optional, List, Iterator
 
 from sage.combinat.combination import Combinations
 from sage.matrix.constructor import Matrix
-from sage.modules.free_module_element import zero_vector, vector
+from sage.modules.free_module_element import vector
 from sage.structure.sage_object import SageObject
 
 from .utility import is_constant
@@ -248,7 +248,7 @@ def circuit_kernel_matrix(matrix: Matrix) -> Matrix:
 
     for indices_minor in Combinations(length, rank):
         minor = ce.minor(indices_minor)
-        if minor != 0 and is_constant(minor):
+        if is_constant(minor) and minor != 0:
             return Matrix(ce.circuit(indices) for indices in ce._index_sets_from_minor(indices_minor, kernel=True))
     raise ValueError("Matrix has no constant nonzero maximal minor.")
 
@@ -394,6 +394,7 @@ class CircuitEnumerator(SageObject):
             self.matrix = matrix
         self.rank, self.length = self.matrix.dimensions()
         self.ring = matrix.base_ring()
+        self._free_module = self.ring ** self.length
         self._minors = {}
 
         self._set_combinations_kernel()
@@ -656,7 +657,7 @@ class CircuitEnumerator(SageObject):
             return
 
     def _zero_element(self) -> vector:
-        return zero_vector(self.ring, self.length)
+        return self._free_module.zero_vector()
 
     @staticmethod
     def _set_element_entry(element: vector, index: int, value) -> None:
