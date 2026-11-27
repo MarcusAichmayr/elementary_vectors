@@ -395,6 +395,7 @@ class CircuitEnumerator(SageObject):
                 raise ValueError("Provide a matrix with maximal rank.") from exc
             self.matrix = matrix
         self.rank, self.length = self.matrix.dimensions()
+        self._all_indices = frozenset(range(self.length))
         self.ring = matrix.base_ring()
         self._free_module = self.ring ** self.length
         self._minors = {}
@@ -538,7 +539,23 @@ class CircuitEnumerator(SageObject):
 
             sage: ce.circuit((0, 1, 2))
             (0, -2, 1, 0)
+
+        The indices are checked::
+
+            sage: ce.circuit([0, 1])
+            Traceback (most recent call last):
+            ...
+            ValueError: Indices [0, 1] should have size 3 and not 2.
+            sage: ce.circuit([0, 1, 1])
+            Traceback (most recent call last):
+            ...
+            ValueError: Indices [0, 1, 1] should be distinct.
+            sage: ce.circuit([-1, 0, 1])
+            Traceback (most recent call last):
+            ...
+            ValueError: Indices [-1, 0, 1] should be between 0 and 3.
         """
+        self._check_indices(indices, kernel=True)
         return self._element(indices, kernel=True, marked_minors=self._marked_minors if prevent_multiple else None)
 
     def cocircuit(self, indices: List[int], prevent_multiple: bool = False) -> vector:
@@ -580,8 +597,27 @@ class CircuitEnumerator(SageObject):
 
             sage: ce.cocircuit((0,))
             (0, -1, -2, 0)
+
+        The indices are checked::
+
+            sage: ce.cocircuit([0, 1])
+            Traceback (most recent call last):
+            ...
+            ValueError: Indices [0, 1] should have size 1 and not 2.
         """
+        self._check_indices(indices, kernel=False)
         return self._element(indices, kernel=False, marked_minors=self._marked_minors if prevent_multiple else None)
+
+    def _check_indices(self, indices: List[int], kernel: bool) -> None:
+        r"""Raise a ``ValueError`` if the indices cannot be used for a circuit (``kernel``) or a cocircuit."""
+        size = self.rank + 1 if kernel else self.rank - 1
+        if len(indices) != size:
+            raise ValueError(f"Indices {indices} should have size {size} and not {len(indices)}.")
+        index_set = set(indices)
+        if not index_set <= self._all_indices:
+            raise ValueError(f"Indices {indices} should be between 0 and {self.length - 1}.")
+        if len(index_set) != size:
+            raise ValueError(f"Indices {indices} should be distinct.")
 
     def _element(self, indices: List[int], kernel: bool, marked_minors: Optional[set] = None) -> vector:
         r"""
