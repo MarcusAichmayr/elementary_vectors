@@ -394,7 +394,8 @@ class CircuitEnumerator(SageObject):
 
         self._set_combinations_kernel()
         self._set_combinations_row_space()
-        self._reset_set_for_preventing_multiples()
+        self._zero_minors = set()
+        self._marked_minors = set()
 
     def _repr_(self) -> str:
         return f"Circuit enumerator of {self.rank}x{self.length} matrix"
@@ -412,10 +413,6 @@ class CircuitEnumerator(SageObject):
             self._combinations_row_space = Combinations(self.length, self.rank - 1)
         else:
             self._combinations_row_space = combinations
-
-    def _reset_set_for_preventing_multiples(self) -> None:
-        self._zero_minors = set()
-        self._marked_minors = set()
 
     def minor(self, indices: List[int], mark_if_zero: bool = False):
         r"""
@@ -512,7 +509,7 @@ class CircuitEnumerator(SageObject):
             ...
             ValueError: The indices [1, 2, 3] correspond to the zero vector.
         """
-        return self._element(indices, kernel=True, mark_zeros=prevent_multiple)
+        return self._element(indices, kernel=True, marked_minors=self._marked_minors if prevent_multiple else None)
 
     def cocircuit(self, indices: List[int], prevent_multiple: bool = False) -> vector:
         r"""
@@ -547,9 +544,9 @@ class CircuitEnumerator(SageObject):
             ...
             ValueError: The indices [3] correspond to the zero vector.
         """
-        return self._element(indices, kernel=False, mark_zeros=prevent_multiple)
+        return self._element(indices, kernel=False, marked_minors=self._marked_minors if prevent_multiple else None)
 
-    def _element(self, indices: List[int], kernel: bool, mark_zeros: bool = False) -> vector:
+    def _element(self, indices: List[int], kernel: bool, marked_minors: Optional[set] = None) -> vector:
         r"""
         Compute the (co)circuit corresponding to a list of indices.
 
@@ -558,12 +555,13 @@ class CircuitEnumerator(SageObject):
         - ``indices`` -- a list of ``rank - 1`` (for elements in the row space)
                          or ``rank + 1`` (for elements in the kernel) integers
         - ``kernel`` -- a boolean
-        - ``prevent_multiple`` -- a boolean
+        - ``marked_minors`` -- a set of zero minors (optional)
 
         If ``kernel`` is true, return a circuit and otherwise a cocircuit.
 
-        If ``prevent_multiple`` is true, a ``ValueError`` is raised if a multiple
+        If ``marked_minors`` is given, a ``ValueError`` is raised if a multiple
         of this element has been computed before.
+        The zero minors corresponding to this element are added to this set.
 
         .. NOTE::
 
@@ -579,6 +577,9 @@ class CircuitEnumerator(SageObject):
             sage: ce._element_row_space([3], mark_zeros=False)
             (0, 0, 0, 0)
         """
+        mark_zeros = marked_minors is not None
+        if mark_zeros:
+            self._clear_zero_minors()
         if kernel:
             element = self._element_kernel(indices, mark_zeros=mark_zeros)
         else:
@@ -587,7 +588,7 @@ class CircuitEnumerator(SageObject):
             self._clear_zero_minors()
             raise ValueError(f"The indices {indices} correspond to the zero vector.")
 
-        if mark_zeros and self._mark_zero_minors():
+        if mark_zeros and self._mark_zero_minors(marked_minors):
             raise MultipleException(f"Indices {indices} produce a nonzero multiple of a previously computed circuit.")
         return element
 
@@ -652,10 +653,10 @@ class CircuitEnumerator(SageObject):
     def _is_element_zero(element: vector) -> bool:
         return element == 0
 
-    def _mark_zero_minors(self) -> bool:
+    def _mark_zero_minors(self, marked_minors: set) -> bool:
         r"""Return whether a marked minor is encountered again."""
-        detected_marked_minor = not self._marked_minors.isdisjoint(self._zero_minors)
-        self._marked_minors.update(self._zero_minors)
+        detected_marked_minor = not marked_minors.isdisjoint(self._zero_minors)
+        marked_minors.update(self._zero_minors)
         self._clear_zero_minors()
         return detected_marked_minor
 
@@ -673,7 +674,23 @@ class CircuitEnumerator(SageObject):
             yield from Combinations(indices_minor, self.rank - 1)
 
     def circuit_generator(self, prevent_multiples: bool = True, reverse: bool = False) -> Iterator[vector]:
-        r"""Return a generator of circuits"""
+        r"""
+        Return a generator of circuits
+
+        TESTS:
+
+        Other computations with the same enumerator do not disturb a running generator::
+
+            sage: from elementary_vectors import *
+            sage: P = matrix([[1, 2, 4, 0], [0, 1, 2, 0]])
+            sage: ce = CircuitEnumerator(P)
+            sage: result = []
+            sage: for circuit in ce.circuit_generator():
+            ....:     result.append(circuit)
+            ....:     _ = ce.cocircuits()
+            sage: result
+            [(0, -2, 1, 0), (0, 0, 0, 1)]
+        """
         return self._generator(kernel=True, prevent_multiples=prevent_multiples, reverse=reverse)
 
     def cocircuit_generator(self, prevent_multiples: bool = True, reverse: bool = False) -> Iterator[vector]:
@@ -682,8 +699,7 @@ class CircuitEnumerator(SageObject):
 
     def _generator(self, kernel: bool, prevent_multiples: bool, reverse: bool) -> Iterator[vector]:
         r"""Return a generator of circuits"""
-        if prevent_multiples:
-            self._reset_set_for_preventing_multiples()
+        marked_minors = set() if prevent_multiples else None
         if kernel:
             combinations = self._combinations_kernel
         elif self.rank == 0:
@@ -694,7 +710,7 @@ class CircuitEnumerator(SageObject):
             combinations = reversed(combinations)
         for indices in combinations:
             try:
-                yield self._element(indices, kernel=kernel, mark_zeros=prevent_multiples)
+                yield self._element(indices, kernel=kernel, marked_minors=marked_minors)
             except ValueError:
                 pass
 
@@ -795,18 +811,15 @@ class CircuitEnumerator(SageObject):
         r"""
         Generator of circuits with smaller-than-usual support.
         """
-        self._reset_set_for_preventing_multiples()
+        marked_minors = set()
         for indices_minor in Combinations(self.length, self.rank):
             if self.minor(indices_minor) != 0:
                 continue
-            if tuple(indices_minor) in self._marked_minors:
+            if tuple(indices_minor) in marked_minors:
                 continue
             for indices in self._index_sets_from_minor(indices_minor, kernel=kernel):
                 try:
-                    if kernel:
-                        yield self.circuit(indices, prevent_multiple=True)
-                    else:
-                        yield self.cocircuit(indices, prevent_multiple=True)
+                    yield self._element(indices, kernel=kernel, marked_minors=marked_minors)
                     break
                 except MultipleException:
                     break
