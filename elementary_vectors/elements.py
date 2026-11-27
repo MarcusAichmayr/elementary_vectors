@@ -399,7 +399,6 @@ class CircuitEnumerator(SageObject):
 
         self._set_combinations_kernel()
         self._set_combinations_row_space()
-        self._zero_minors = set()
         self._marked_minors = set()
 
     def _repr_(self) -> str:
@@ -419,7 +418,7 @@ class CircuitEnumerator(SageObject):
         else:
             self._combinations_row_space = combinations
 
-    def minor(self, indices: List[int], mark_if_zero: bool = False):
+    def minor(self, indices: List[int]):
         r"""
         Compute a minor given by (sorted) indices.
 
@@ -455,8 +454,6 @@ class CircuitEnumerator(SageObject):
                 self._minors[indices] = minor
             except ValueError as e:
                 raise ValueError(f"Indices {indices} should have size {self.rank} and not {len(indices)}.") from e
-        if mark_if_zero and minor == 0:
-            self._zero_minors.add(indices)
         return minor
 
     def _compute_minor(self, indices: tuple[int]):
@@ -586,48 +583,65 @@ class CircuitEnumerator(SageObject):
             sage: from elementary_vectors import *
             sage: P = matrix([[1, 2, 4, 0], [0, 1, 2, 0]])
             sage: ce = CircuitEnumerator(P)
-            sage: ce._element_kernel([1, 2, 3], mark_zeros=False)
-            (0, 0, 0, 0)
-            sage: ce._element_row_space([3], mark_zeros=False)
-            (0, 0, 0, 0)
+            sage: zero_minors = []
+            sage: ce._element_kernel([1, 2, 3], zero_minors) is None
+            True
+            sage: zero_minors
+            [(2, 3), (1, 3), (1, 2)]
+            sage: zero_minors = []
+            sage: ce._element_row_space([3], zero_minors) is None
+            True
+            sage: zero_minors
+            [(0, 3), (1, 3), (2, 3)]
         """
-        mark_zeros = marked_minors is not None
-        if mark_zeros:
-            self._clear_zero_minors()
+        zero_minors = []
         if kernel:
-            element = self._element_kernel(indices, mark_zeros=mark_zeros)
+            element = self._element_kernel(indices, zero_minors)
         else:
-            element = self._element_row_space(indices, mark_zeros=mark_zeros)
-        if self._is_element_zero(element):
-            self._clear_zero_minors()
+            element = self._element_row_space(indices, zero_minors)
+        if element is None:
             raise ValueError(f"The indices {indices} correspond to the zero vector.")
 
-        if mark_zeros and self._mark_zero_minors(marked_minors):
-            raise MultipleException(f"Indices {indices} produce a nonzero multiple of a previously computed circuit.")
+        if marked_minors is not None:
+            is_multiple = not marked_minors.isdisjoint(zero_minors)
+            marked_minors.update(zero_minors)
+            if is_multiple:
+                raise MultipleException(f"Indices {indices} produce a nonzero multiple of a previously computed circuit.")
         return element
 
-    def _element_kernel(self, indices: List[int], mark_zeros: bool) -> vector:
-        element = self._zero_element()
+    def _element_kernel(self, indices: List[int], zero_minors: list) -> Optional[vector]:
+        r"""Return the element or ``None`` if all minors are zero. Zero minors are appended to the list."""
+        element = None
         for pos in range(self.rank + 1):
             indices_minor = indices.copy()
             i = indices_minor.pop(pos)
-            minor = self.minor(indices_minor, mark_if_zero=mark_zeros)
-            if minor != 0:
-                # check whether pos is even or odd
-                self._set_element_entry(element, i, -minor if (pos & 1) else minor)
+            minor = self.minor(indices_minor)
+            if minor == 0:
+                zero_minors.append(tuple(indices_minor))
+                continue
+            if element is None:
+                element = self._zero_element()
+            # check whether pos is even or odd
+            self._set_element_entry(element, i, -minor if (pos & 1) else minor)
         return element
 
-    def _element_row_space(self, indices: List[int], mark_zeros: bool) -> vector:
-        element = self._zero_element()
+    def _element_row_space(self, indices: List[int], zero_minors: list) -> Optional[vector]:
+        r"""Return the element or ``None`` if all minors are zero. Zero minors are appended to the list."""
+        element = None
         pos = 0
         for i in range(self.length):
             if i in indices:
                 pos += 1
                 continue
-            minor = self.minor(sorted(indices + [i]), mark_if_zero=mark_zeros)
-            if minor != 0:
-                # check whether pos is even or odd
-                self._set_element_entry(element, i, -minor if (pos & 1) else minor)
+            indices_minor = sorted(indices + [i])
+            minor = self.minor(indices_minor)
+            if minor == 0:
+                zero_minors.append(tuple(indices_minor))
+                continue
+            if element is None:
+                element = self._zero_element()
+            # check whether pos is even or odd
+            self._set_element_entry(element, i, -minor if (pos & 1) else minor)
         return element
 
     def random_circuit(self) -> Optional[vector]:
@@ -662,20 +676,6 @@ class CircuitEnumerator(SageObject):
     @staticmethod
     def _set_element_entry(element: vector, index: int, value) -> None:
         element.set(index, value)
-
-    @staticmethod
-    def _is_element_zero(element: vector) -> bool:
-        return element == 0
-
-    def _mark_zero_minors(self, marked_minors: set) -> bool:
-        r"""Return whether a marked minor is encountered again."""
-        detected_marked_minor = not marked_minors.isdisjoint(self._zero_minors)
-        marked_minors.update(self._zero_minors)
-        self._clear_zero_minors()
-        return detected_marked_minor
-
-    def _clear_zero_minors(self) -> None:
-        self._zero_minors.clear()
 
     def _index_sets_from_minor(self, indices_minor: List[int], kernel: bool) -> Iterator[List[int]]:
         r"""Generator of index sets corresponding to circuits involving given minor."""

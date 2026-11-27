@@ -93,7 +93,3 @@ class CircuitSupportEnumerator(CircuitEnumerator):
     @staticmethod
     def _set_element_entry(element: List[int], index: int, value: int) -> None:
         element.append(index)
-
-    @staticmethod
-    def _is_element_zero(element: List[int]) -> bool:
-        return len(element) == 0
