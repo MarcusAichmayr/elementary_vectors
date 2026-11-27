@@ -43,7 +43,7 @@ def circuit_supports(matrix: Matrix) -> List[List[int]]:
 
     TESTS:
 
-    This generates the empty list::
+    Zero columns give supports with a single element::
 
         sage: P = matrix([[1, 0, 0, 0], [0, 1, 0, 0]])
         sage: P

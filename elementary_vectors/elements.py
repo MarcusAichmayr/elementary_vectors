@@ -93,6 +93,7 @@ def cocircuits(matrix: Matrix, prevent_multiples: bool = True) -> List[vector]:
     Compute the cocircuits of a matrix.
 
     INPUT:
+
     - ``matrix`` -- a matrix
     - ``prevent_multiples`` -- a boolean (default: ``True``)
 
@@ -124,6 +125,7 @@ def circuit_generator(matrix: Matrix, prevent_multiples: bool = True, reverse: b
     Generator of circuits of a matrix.
 
     INPUT:
+
     - ``matrix`` -- a matrix
     - ``prevent_multiples`` -- a boolean (default: ``True``)
     - ``reverse`` -- a boolean (default: ``False``)
@@ -152,6 +154,7 @@ def cocircuit_generator(matrix: Matrix, prevent_multiples: bool = True, reverse:
     Generator of cocircuits of a matrix.
 
     INPUT:
+
     - ``matrix`` -- a matrix
     - ``prevent_multiples`` -- a boolean (default: ``True``)
     - ``reverse`` -- a boolean (default: ``False``)
@@ -285,7 +288,8 @@ def degenerate_cocircuits(matrix: Matrix) -> list[vector]:
     OUTPUT:
     Return a list of degenerate cocircuits of the matrix.
     These are the nonzero support-minimal elements in the row space
-    with support smaller than rank - 1.
+    with support smaller than length - rank + 1,
+    where length is the number of columns.
 
     EXAMPLES::
 
@@ -508,6 +512,15 @@ class CircuitEnumerator(SageObject):
             Traceback (most recent call last):
             ...
             ValueError: The indices [1, 2, 3] correspond to the zero vector.
+
+        If ``prevent_multiple`` is true, a multiple of a circuit computed before is rejected::
+
+            sage: ce.circuit([0, 1, 3], prevent_multiple=True)
+            (0, 0, 0, 1)
+            sage: ce.circuit([0, 2, 3], prevent_multiple=True)
+            Traceback (most recent call last):
+            ...
+            MultipleException: Indices [0, 2, 3] produce a nonzero multiple of a previously computed circuit.
         """
         return self._element(indices, kernel=True, marked_minors=self._marked_minors if prevent_multiple else None)
 
