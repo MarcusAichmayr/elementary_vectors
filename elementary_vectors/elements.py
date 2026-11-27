@@ -522,7 +522,7 @@ class CircuitEnumerator(SageObject):
             sage: ce.circuit([1, 2, 3])
             Traceback (most recent call last):
             ...
-            ValueError: The indices [1, 2, 3] correspond to the zero vector.
+            ZeroVectorException: The indices [1, 2, 3] correspond to the zero vector.
 
         If ``prevent_multiple`` is true, a multiple of a circuit computed before is rejected::
 
@@ -589,7 +589,7 @@ class CircuitEnumerator(SageObject):
             sage: ce.cocircuit([3])
             Traceback (most recent call last):
             ...
-            ValueError: The indices [3] correspond to the zero vector.
+            ZeroVectorException: The indices [3] correspond to the zero vector.
 
         TESTS:
 
@@ -662,7 +662,7 @@ class CircuitEnumerator(SageObject):
         else:
             element = self._element_row_space(indices, zero_minors)
         if element is None:
-            raise ValueError(f"The indices {indices} correspond to the zero vector.")
+            raise ZeroVectorException(f"The indices {indices} correspond to the zero vector.")
 
         if marked_minors is not None:
             is_multiple = not marked_minors.isdisjoint(zero_minors)
@@ -767,6 +767,14 @@ class CircuitEnumerator(SageObject):
             ....:     _ = ce.cocircuits()
             sage: result
             [(0, -2, 1, 0), (0, 0, 0, 1)]
+
+        Only zero vectors and multiples are skipped. Other errors are not hidden::
+
+            sage: ce._set_combinations_kernel(Combinations(4, 2))
+            sage: ce.circuits()
+            Traceback (most recent call last):
+            ...
+            ValueError: Indices (1,) should have size 2 and not 1.
         """
         return self._generator(kernel=True, prevent_multiples=prevent_multiples, reverse=reverse)
 
@@ -788,7 +796,7 @@ class CircuitEnumerator(SageObject):
         for indices in combinations:
             try:
                 yield self._element(indices, kernel=kernel, marked_minors=marked_minors)
-            except ValueError:
+            except (ZeroVectorException, MultipleException):
                 pass
 
     def circuits(self, prevent_multiples: bool = True) -> List[vector]:
@@ -900,9 +908,13 @@ class CircuitEnumerator(SageObject):
                     break
                 except MultipleException:
                     break
-                except ValueError: # zero vector
+                except ZeroVectorException:
                     continue
 
 
 class MultipleException(ValueError):
     r"""Raised when a multiple of a previously computed circuit is detected."""
+
+
+class ZeroVectorException(ValueError):
+    r"""Raised when indices correspond to the zero vector."""
