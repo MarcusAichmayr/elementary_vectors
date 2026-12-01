@@ -923,7 +923,8 @@ class CircuitEnumerator(SageObject):
         """
         marked_minors = set()
         for indices_minor in Combinations(self.length, self.rank):
-            if self.minor(indices_minor) != 0:
+            self.minor(indices_minor)  # also records whether the minor is zero
+            if tuple(indices_minor) not in self._zero_minors:
                 continue
             if tuple(indices_minor) in marked_minors:
                 continue
