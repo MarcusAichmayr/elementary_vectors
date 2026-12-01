@@ -181,7 +181,7 @@ man_pages = [
 #  dir menu entry, description, category)
 texinfo_documents = [
     (master_doc, 'elementary_vectors', u'elementary_vectors Documentation',
-     author, 'elementary_vectors', 'One line description of project.',
+     author, 'elementary_vectors', 'SageMath package for circuits of a matrix (elementary vectors)',
      'Miscellaneous'),
 ]
 
