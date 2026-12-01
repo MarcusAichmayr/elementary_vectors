@@ -540,6 +540,15 @@ class CircuitEnumerator(SageObject):
             sage: ce.circuit((0, 1, 2))
             (0, -2, 1, 0)
 
+        The order of the indices does not matter::
+
+            sage: ce.circuit([2, 1, 0])
+            (0, -2, 1, 0)
+            sage: ce.circuit([3, 2, 0], prevent_multiple=True)
+            Traceback (most recent call last):
+            ...
+            MultipleException: Indices [0, 2, 3] produce a nonzero multiple of a previously computed circuit.
+
         The indices are checked::
 
             sage: ce.circuit([0, 1])
@@ -556,7 +565,7 @@ class CircuitEnumerator(SageObject):
             ValueError: Indices [-1, 0, 1] should be between 0 and 3.
         """
         self._check_indices(indices, kernel=True)
-        return self._element(indices, kernel=True, marked_minors=self._marked_minors if prevent_multiple else None)
+        return self._element(sorted(indices), kernel=True, marked_minors=self._marked_minors if prevent_multiple else None)
 
     def cocircuit(self, indices: List[int], prevent_multiple: bool = False) -> vector:
         r"""
