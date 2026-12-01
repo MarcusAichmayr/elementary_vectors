@@ -33,7 +33,8 @@ def circuits(matrix: Matrix, prevent_multiples: bool = True) -> List[vector]:
     INPUT:
 
     - ``matrix`` -- a matrix
-    - ``prevent_multiples`` -- a boolean (default: ``True``)
+    - ``prevent_multiples`` -- a boolean (default: ``True``);
+      if false, the list can contain several multiples of the same circuit
 
     OUTPUT:
     Return the circuits of this matrix.
@@ -95,7 +96,8 @@ def cocircuits(matrix: Matrix, prevent_multiples: bool = True) -> List[vector]:
     INPUT:
 
     - ``matrix`` -- a matrix
-    - ``prevent_multiples`` -- a boolean (default: ``True``)
+    - ``prevent_multiples`` -- a boolean (default: ``True``);
+      if false, the list can contain several multiples of the same cocircuit
 
     OUTPUT:
     Return the cocircuits of this matrix.
@@ -127,8 +129,11 @@ def circuit_generator(matrix: Matrix, prevent_multiples: bool = True, reverse: b
     INPUT:
 
     - ``matrix`` -- a matrix
-    - ``prevent_multiples`` -- a boolean (default: ``True``)
-    - ``reverse`` -- a boolean (default: ``False``)
+    - ``prevent_multiples`` -- a boolean (default: ``True``);
+      if false, several multiples of the same circuit can be generated
+    - ``reverse`` -- a boolean (default: ``False``);
+      if true, the index sets of ``rank + 1`` columns (see :meth:`CircuitEnumerator.circuit`)
+      are processed in reverse lexicographic order
 
     OUTPUT:
     A generator of the circuits of this matrix.
@@ -156,8 +161,11 @@ def cocircuit_generator(matrix: Matrix, prevent_multiples: bool = True, reverse:
     INPUT:
 
     - ``matrix`` -- a matrix
-    - ``prevent_multiples`` -- a boolean (default: ``True``)
-    - ``reverse`` -- a boolean (default: ``False``)
+    - ``prevent_multiples`` -- a boolean (default: ``True``);
+      if false, several multiples of the same cocircuit can be generated
+    - ``reverse`` -- a boolean (default: ``False``);
+      if true, the index sets of ``rank - 1`` columns (see :meth:`CircuitEnumerator.cocircuit`)
+      are processed in reverse lexicographic order
 
     OUTPUT:
     A generator of the cocircuits of this matrix.
