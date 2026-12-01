@@ -403,7 +403,8 @@ class CircuitEnumerator(SageObject):
 
         self._set_combinations_kernel()
         self._set_combinations_row_space()
-        self._marked_minors = set()
+        self._marked_minors_kernel = set()
+        self._marked_minors_row_space = set()
 
     def _repr_(self) -> str:
         return f"Circuit enumerator of {self.rank}x{self.length} matrix"
@@ -569,7 +570,7 @@ class CircuitEnumerator(SageObject):
             ValueError: Indices [-1, 0, 1] should be between 0 and 3.
         """
         self._check_indices(indices, kernel=True)
-        return self._element(sorted(indices), kernel=True, marked_minors=self._marked_minors if prevent_multiple else None)
+        return self._element(sorted(indices), kernel=True, marked_minors=self._marked_minors_kernel if prevent_multiple else None)
 
     def cocircuit(self, indices: List[int], prevent_multiple: bool = False) -> vector:
         r"""
@@ -621,9 +622,16 @@ class CircuitEnumerator(SageObject):
             Traceback (most recent call last):
             ...
             ValueError: Indices [0, 1] should have size 1 and not 2.
+
+        Circuits and cocircuits computed with ``prevent_multiple=True`` are recorded separately::
+
+            sage: ce.circuit([0, 1, 3], prevent_multiple=True)
+            (0, 0, 0, 1)
+            sage: ce.cocircuit([0], prevent_multiple=True)
+            (0, -1, -2, 0)
         """
         self._check_indices(indices, kernel=False)
-        return self._element(indices, kernel=False, marked_minors=self._marked_minors if prevent_multiple else None)
+        return self._element(indices, kernel=False, marked_minors=self._marked_minors_row_space if prevent_multiple else None)
 
     def _check_indices(self, indices: List[int], kernel: bool) -> None:
         r"""Raise a ``ValueError`` if the indices cannot be used for a circuit (``kernel``) or a cocircuit."""
