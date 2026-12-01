@@ -83,7 +83,7 @@ def circuits(matrix: Matrix, prevent_multiples: bool = True) -> List[vector]:
         sage: P
         [x y 0 0]
         [0 1 2 3]
-        sage: circuits(P)
+        sage: circuits(P)  # needs sage.libs.singular
         [(2*y, -2*x, x, 0), (3*y, -3*x, 0, x), (0, 0, -3*x, 2*x)]
     """
     return CircuitEnumerator(matrix).circuits(prevent_multiples=prevent_multiples)
