@@ -14,12 +14,20 @@
 #
 import os
 import sys
+import types
 sys.path.insert(0, os.path.abspath('..'))
 
-# Imports of some subpackages of Sage fail if executed in the wrong order.
-# We work around that issue by having Sphinx import sage.all before trying
-# to import anything from elementary_vectors.
-import sage.all
+# Sage is not installed when the documentation is built. To read the docstrings,
+# Sphinx imports each module and replaces Sage by mock objects.
+autodoc_mock_imports = ["sage"]
+
+# Classes derived from a mocked SageObject would all show the signature
+# (*args, **kwargs). A plain stand-in keeps the signatures of their __init__.
+class SageObject:
+    pass
+
+sys.modules["sage.structure.sage_object"] = types.ModuleType("sage.structure.sage_object")
+sys.modules["sage.structure.sage_object"].SageObject = SageObject
 
 # -- Project information -----------------------------------------------------
 
