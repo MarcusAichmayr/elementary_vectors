@@ -502,8 +502,12 @@ class CircuitEnumerator(SageObject):
 
         Return the circuit corresponding to the given indices.
 
-        If ``prevent_multiple`` is true, a ``ValueError`` is raised if a multiple
-        of this element has been computed before.
+        If ``prevent_multiple`` is true, a ``MultipleException`` (a ``ValueError``)
+        is raised if this circuit shares a zero minor with a circuit
+        computed before with ``prevent_multiple=True``.
+        These two circuits are then multiples of each other.
+        This detects every multiple if all index sets are processed in lexicographic order,
+        as in :meth:`circuit_generator`. Otherwise, a multiple may be missed.
 
         .. NOTE::
 
@@ -578,8 +582,12 @@ class CircuitEnumerator(SageObject):
 
         Return the cocircuit corresponding to the given indices.
 
-        If ``prevent_multiple`` is true, a ``ValueError`` is raised if a multiple
-        of this element has been computed before.
+        If ``prevent_multiple`` is true, a ``MultipleException`` (a ``ValueError``)
+        is raised if this cocircuit shares a zero minor with a cocircuit
+        computed before with ``prevent_multiple=True``.
+        These two cocircuits are then multiples of each other.
+        This detects every multiple if all index sets are processed in lexicographic order,
+        as in :meth:`cocircuit_generator`. Otherwise, a multiple may be missed.
 
         .. NOTE::
 
