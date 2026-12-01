@@ -17,6 +17,8 @@ from itertools import combinations
 from typing import Iterator, List
 
 from sage.combinat.combination import Combinations
+from sage.rings.fraction_field import FractionField_generic
+from sage.structure.element import parent
 
 
 def is_constant(expression):
@@ -24,6 +26,7 @@ def is_constant(expression):
     Return whether this expression is constant.
 
     Symbolic expressions are considered constant if they do not depend on any variables.
+    The same holds for polynomials and for elements of their fraction fields.
 
     EXAMPLES::
 
@@ -40,9 +43,19 @@ def is_constant(expression):
         False
         sage: is_constant(SR(5))
         True
+
+    Elements of fraction fields are supported::
+
+        sage: R.<x> = QQ[]
+        sage: is_constant(1 / x)
+        False
+        sage: is_constant(x / x)
+        True
     """
     if hasattr(expression, "variables"):
         return not bool(expression.variables())
+    if isinstance(parent(expression), FractionField_generic):
+        return is_constant(expression.numerator()) and is_constant(expression.denominator())
     return True
 
 

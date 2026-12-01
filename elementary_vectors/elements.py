@@ -237,6 +237,14 @@ def circuit_kernel_matrix(matrix: Matrix) -> Matrix:
         sage: P = matrix([[0, 1], [0, 1]])
         sage: circuit_kernel_matrix(P)
         [1 0]
+
+    Minors with variables are not used, also over fraction fields::
+
+        sage: R.<x> = QQ[]
+        sage: P = matrix(R.fraction_field(), [[x, 1, 1]])
+        sage: circuit_kernel_matrix(P)
+        [ 1 -x  0]
+        [ 0  1 -1]
     """
     ce = CircuitEnumerator(matrix)
 
