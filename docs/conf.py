@@ -83,6 +83,19 @@ exclude_patterns = [u'_build', 'Thumbs.db', '.DS_Store']
 # The name of the Pygments (syntax highlighting) style to use.
 pygments_style = 'sphinx'
 
+# Highlight the examples as in the Sage documentation:
+# "sage:" and "....:" are prompts, lines without a prompt are output.
+highlight_language = "ipythonconsole"
+highlight_options = {
+    "ipythonconsole": {"in1_regex": r"sage: ", "in2_regex": r"[.][.][.][.]: "},
+}
+
+# The copy button copies only the input lines of an example, without the prompts
+# and without comments such as "# random", as in the Sage documentation.
+copybutton_prompt_text = r"sage: |[.][.][.][.]: "
+copybutton_prompt_is_regexp = True
+copybutton_exclude = ".linenos, .c1"
+
 
 # -- Options for HTML output -------------------------------------------------
 
