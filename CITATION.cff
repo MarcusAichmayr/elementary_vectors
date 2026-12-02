@@ -16,6 +16,6 @@ url: "https://pypi.org/project/elementary-vectors/"
 
 identifiers:
   - type: doi
-    value: 10.5281/zenodo.21322641
+    value: 10.5281/zenodo.24758032
 
 license: "GPL-3.0-or-later"
