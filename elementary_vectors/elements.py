@@ -772,11 +772,35 @@ class CircuitEnumerator(SageObject):
         .. NOTE::
 
             If no circuit exists or the zero vector has been generated, ``None`` is returned.
+
+        TESTS:
+
+        The identity matrix has no circuits, and the index set ``[1, 2, 3]`` gives the zero vector::
+
+            sage: from elementary_vectors import *
+            sage: CircuitEnumerator(identity_matrix(3)).random_circuit() is None
+            True
+            sage: ce = CircuitEnumerator(matrix([[1, 2, 4, 0], [0, 1, 2, 0]]))
+            sage: ce._set_combinations_kernel(Combinations([1, 2, 3], 3))
+            sage: ce.random_circuit() is None
+            True
+
+        Other errors are not hidden::
+
+            sage: ce._set_combinations_kernel(Combinations(4, 2))
+            sage: ce.random_circuit()
+            Traceback (most recent call last):
+            ...
+            ValueError: Indices ... should have size 3 and not 2.
         """
         try:
-            return self.circuit(self._combinations_kernel.random_element())
-        except ValueError: # no circuits exist or generated zero vector
-            return
+            indices = self._combinations_kernel.random_element()
+        except ValueError:  # no index sets, so no circuits exist
+            return None
+        try:
+            return self.circuit(indices)
+        except ZeroVectorException:
+            return None
 
     def random_cocircuit(self) -> Optional[vector]:
         r"""
@@ -785,11 +809,35 @@ class CircuitEnumerator(SageObject):
         .. NOTE::
 
             If no cocircuit exists or the zero vector has been generated, ``None`` is returned.
+
+        TESTS:
+
+        A matrix without rows has no cocircuits, and the index set ``[3]`` gives the zero vector::
+
+            sage: from elementary_vectors import *
+            sage: CircuitEnumerator(matrix(0, 3)).random_cocircuit() is None
+            True
+            sage: ce = CircuitEnumerator(matrix([[1, 2, 4, 0], [0, 1, 2, 0]]))
+            sage: ce._set_combinations_row_space(Combinations([3], 1))
+            sage: ce.random_cocircuit() is None
+            True
+
+        Other errors are not hidden::
+
+            sage: ce._set_combinations_row_space(Combinations(4, 2))
+            sage: ce.random_cocircuit()
+            Traceback (most recent call last):
+            ...
+            ValueError: Indices ... should have size 1 and not 2.
         """
         try:
-            return self.cocircuit(self._combinations_row_space.random_element())
-        except ValueError: # no cocircuits exist or generated zero vector
-            return
+            indices = self._combinations_row_space.random_element()
+        except ValueError:  # no index sets, so no cocircuits exist
+            return None
+        try:
+            return self.cocircuit(indices)
+        except ZeroVectorException:
+            return None
 
     def _zero_element(self) -> vector:
         return self._free_module.zero_vector()
