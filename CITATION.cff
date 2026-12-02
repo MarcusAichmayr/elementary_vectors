@@ -8,8 +8,8 @@ authors:
     given-names: "Marcus S."
     orcid: "https://orcid.org/0009-0008-8362-2644"
 
-version: "2.4"
-date-released: "2026-07-12"
+version: "2.5"
+date-released: "2026-12-02"
 
 repository-code: "https://github.com/MarcusAichmayr/elementary_vectors"
 url: "https://pypi.org/project/elementary-vectors/"
