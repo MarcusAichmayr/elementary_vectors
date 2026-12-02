@@ -399,17 +399,34 @@ class CircuitEnumerator(SageObject):
         sage: ce = CircuitEnumerator(P)
         sage: ce.circuits()
         [(0, -2, 1, 0), (0, 0, 0, 1)]
+
+    TESTS:
+
+    Over rings like ``ZZ['x']``, Sage computes echelon forms only over the fraction field.
+    Matrices without full rank work there, too::
+
+        sage: R.<x> = ZZ[]
+        sage: P = matrix(R, [[x, 1, 0], [x^2, x, 0]])
+        sage: ce = CircuitEnumerator(P)
+        sage: ce
+        Circuit enumerator of 1x3 matrix
+        sage: ce.circuits()
+        [(1, -x, 0), (0, 0, -x)]
     """
     def __init__(self, matrix: Matrix) -> None:
         try:
             self.matrix = matrix.matrix_from_rows(matrix.pivot_rows())
-        except NotImplementedError as exc:
-            if all(
-                matrix.matrix_from_columns(indices).det() == 0
-                for indices in Combinations(matrix.ncols(), matrix.nrows())
-            ):
-                raise ValueError("Provide a matrix with maximal rank.") from exc
-            self.matrix = matrix
+        except NotImplementedError:
+            try:  # for instance over ZZ['x'], echelon forms are only available over the fraction field
+                fraction_field_matrix = matrix.change_ring(matrix.base_ring().fraction_field())
+                self.matrix = matrix.matrix_from_rows(fraction_field_matrix.pivot_rows())
+            except (TypeError, NotImplementedError) as exc:  # no fraction field
+                if all(
+                    matrix.matrix_from_columns(indices).det() == 0
+                    for indices in Combinations(matrix.ncols(), matrix.nrows())
+                ):
+                    raise ValueError("Provide a matrix with maximal rank.") from exc
+                self.matrix = matrix
         self.rank, self.length = self.matrix.dimensions()
         self._all_indices = frozenset(range(self.length))
         self.ring = matrix.base_ring()
